@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Family Expense Manager</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #0a0e1a;
+      --bg2: #111827;
+      --bg3: #1a2236;
+      --card: #141c2e;
+      --card2: #1e2a42;
+      --border: #1f2d47;
+      --accent: #2d7aff;
+      --accent2: #1a5cd4;
+      --teal: #0dbfb0;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --text3: #64748b;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ===== APP SHELL ===== */
+    #app {
+      max-width: 430px;
+      height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 90px;
+      scroll-behavior: smooth;
+    }
+    .screen.active { display: block; }
+    .screen::-webkit-scrollbar { display: none; }
+
+    /* ===== HEADER ===== */
+    .header {
+      padding: 18px 20px 14px;
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+    .header-sub {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 2px;
+    }
+    .header-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+      padding: 8px 0 12px;
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text3);
+      cursor: pointer;
+      padding: 4px 0;
+      transition: color 0.2s;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn svg { width: 22px; height: 22px; }
+    .nav-btn span { font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }
+    .nav-dot {
+      width: 4px; height: 4px;
+      background: var(--accent);
+      border-radius: 50%;
+      position: absolute;
+      bottom: -6px;
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 0 16px 12px;
+    }
+    .card-sm {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+
+    /* ===== DASHBOARD ===== */
+    .grand-total-card {
+      background: linear-gradient(135deg, #1a3a6e 0%, #0f2040 100%);
+      border: 1px solid #2a4a8a;
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      margin: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .grand-total-card::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      background: rgba(45, 122, 255, 0.12);
+      border-radius: 50%;
+    }
+    .grand-total-card::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; left: 40px;
+      width: 80px; height: 80px;
+      background: rgba(13, 191, 176, 0.08);
+      border-radius: 50%;
+    }
+    .gt-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #7aa8e8;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .gt-amount {
+      font-size: 36px;
+      font-weight: 800;
+      color: #fff;
+      margin: 6px 0 4px;
+      letter-spacing: -1px;
+    }
+    .gt-sub {
+      font-size: 12px;
+      color: #7aa8e8;
+      display: flex;
+      gap: 16px;
+    }
+    .gt-sub span { display: flex; align-items: center; gap: 4px; }
+    .gt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 20px;
+      margin-top: 10px;
+    }
+
+    .balance-strip {
+      display: flex;
+      gap: 10px;
+      margin: 0 16px 16px;
+    }
+    .bal-card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .bal-card .bal-icon {
+      font-size: 18px;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .bal-card .bal-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .bal-card .bal-val { font-size: 16px; font-weight: 700; margin-top: 4px; }
+    .bal-card.green .bal-val { color: var(--green); }
+    .bal-card.red .bal-val { color: var(--red); }
+    .bal-card.teal .bal-val { color: var(--teal); }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 8px 16px 10px;
+    }
+
+    .country-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 0 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.1s;
+      active-scale: 0.98;
+    }
+    .country-card:active { transform: scale(0.98); }
+    .country-card.sa { border-left: 3px solid #22c55e; }
+    .country-card.uae { border-left: 3px solid #2d7aff; }
+    .country-card.qa { border-left: 3px solid #a855f7; }
+    .country-flag { font-size: 28px; }
+    .country-info { flex: 1; }
+    .country-name { font-size: 15px; font-weight: 700; color: var(--text); }
+    .country-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .country-amount { text-align: right; }
+    .c-amt { font-size: 18px; font-weight: 800; color: var(--text); }
+    .c-curr { font-size: 11px; color: var(--text3); }
+    .c-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .c-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+    /* ===== FORMS ===== */
+    .form-section {
+      padding: 16px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text3);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .form-input, .form-select {
+      width: 100%;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .form-input:focus, .form-select:focus { border-color: var(--accent); }
+    .form-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+    .form-select option { background: #1a2236; }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:active { background: var(--accent2); transform: scale(0.98); }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:active { background: rgba(239, 68, 68, 0.25); }
+
+    .amount-row {
+      display: flex;
+      gap: 10px;
+    }
+    .amount-row .form-input { flex: 1; }
+    .curr-toggle {
+      display: flex;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .curr-btn {
+      padding: 12px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--text3);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .curr-btn.active { background: var(--accent); color: #fff; }
+
+    /* ===== MEMBER LIST ===== */
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      overflow-x: auto;
+    }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+    .filter-tab {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .member-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin: 0 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .member-item:active { transform: scale(0.98); }
+    .member-item.contributed { border-left: 3px solid var(--green); }
+    .member-item.no-contribution { border-left: 3px solid var(--border); opacity: 0.6; }
+    .member-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .member-info { flex: 1; min-width: 0; }
+    .member-name { font-size: 15px; font-weight: 700; color: var(--text); }
+    .member-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .member-amount { text-align: right; }
+    .m-amt { font-size: 16px; font-weight: 800; }
+    .m-count { font-size: 11px; color: var(--text3); }
+
+    /* ===== HISTORY ===== */
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .hist-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .hist-icon.income { background: rgba(16, 185, 129, 0.15); }
+    .hist-icon.expense { background: rgba(239, 68, 68, 0.15); }
+    .hist-info { flex: 1; min-width: 0; }
+    .hist-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .hist-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .hist-amt { font-size: 15px; font-weight: 700; }
+    .hist-amt.income { color: var(--green); }
+    .hist-amt.expense { color: var(--red); }
+
+    .search-box {
+      margin: 12px 16px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px 11px 38px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3);
+    }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #22c55e;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .toast.error { background: var(--red); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text3);
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2);
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      width: 100%;
+      max-width: 430px;
+      max-height: 80vh;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+
+    /* ===== MEMBER DETAIL ===== */
+    .contrib-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .contrib-tag.contributed { background: rgba(16, 185, 129, 0.15); color: var(--green); }
+    .contrib-tag.none { background: rgba(100, 116, 139, 0.15); color: var(--text3); }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    /* ===== EXPORT BTN ===== */
+    .export-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: var(--text2);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 0 16px 12px;
+      width: calc(100% - 32px);
+      transition: border-color 0.2s;
+    }
+    .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      padding: 0 16px 16px;
+    }
+    .quick-action {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
+    }
+    .quick-action:active { transform: scale(0.96); }
+    .quick-action .qa-icon { font-size: 22px; margin-bottom: 4px; }
+    .quick-action .qa-label { font-size: 11px; font-weight: 600; color: var(--text2); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== SCREEN: DASHBOARD ===== -->
+  <div class="screen active" id="screen-dashboard">
+    <div class="header">
+      <div class="header-row">
+        <div>
+          <h1>Family Tracker</h1>
+          <div class="header-sub" id="dash-date">Loading...</div>
+        </div>
+        <div class="header-badge">ADMIN</div>
+      </div>
+    </div>
+
+    <div class="grand-total-card">
+      <div class="gt-label">Grand Total Collected</div>
+      <div class="gt-amount" id="grand-total">PKR 0</div>
+      <div class="gt-sub">
+        <span>📥 <span id="total-members">0</span> Members</span>
+        <span>📊 <span id="total-entries">0</span> Entries</span>
+      </div>
+      <div class="gt-pill" id="balance-pill">🟢 Balance: PKR 0</div>
+    </div>
+
+    <div class="balance-strip">
+      <div class="bal-card green">
+        <span class="bal-icon">📥</span>
+        <div class="bal-label">Total In</div>
+        <div class="bal-val" id="bal-in">0</div>
+      </div>
+      <div class="bal-card red">
+        <span class="bal-icon">📤</span>
+        <div class="bal-label">Expenses</div>
+        <div class="bal-val" id="bal-out">0</div>
+      </div>
+      <div class="bal-card teal">
+        <span class="bal-icon">💰</span>
+        <div class="bal-label">Balance</div>
+        <div class="bal-val" id="bal-rem">0</div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <div class="quick-action" onclick="switchScreen('add')">
+        <div class="qa-icon">➕</div>
+        <div class="qa-label">Add Contribution</div>
+      </div>
+      <div class="quick-action" onclick="switchScreen('expense')">
+        <div class="qa-icon">📤</div>
+        <div class="qa-label">Add Expense</div>
+      </div>
+      <div class="quick-action" onclick="switchScreen('members')">
+        <div class="qa-icon">👥</div>
+        <div class="qa-label">Members</div>
+      </div>
+    </div>
+
+    <div class="section-title">BY COUNTRY</div>
+
+    <div class="country-card sa" id="card-sa" onclick="openCountryModal('sa')">
+      <div class="country-flag">🇸🇦</div>
+      <div class="country-info">
+        <div class="country-name">Saudi Arabia</div>
+        <div class="country-meta"><span id="sa-members">0</span> members · <span id="sa-entries">0</span> entries</div>
+        <div class="c-bar"><div class="c-bar-fill" id="bar-sa" style="background:#22c55e;width:0%"></div></div>
+      </div>
+      <div class="country-amount">
+        <div class="c-amt" id="sa-total">0</div>
+        <div class="c-curr">PKR</div>
+      </div>
+    </div>
+
+    <div class="country-card uae" id="card-uae" onclick="openCountryModal('uae')">
+      <div class="country-flag">🇦🇪</div>
+      <div class="country-info">
+        <div class="country-name">Dubai (UAE)</div>
+        <div class="country-meta"><span id="uae-members">0</span> members · <span id="uae-entries">0</span> entries</div>
+        <div class="c-bar"><div class="c-bar-fill" id="bar-uae" style="background:#2d7aff;width:0%"></div></div>
+      </div>
+      <div class="country-amount">
+        <div class="c-amt" id="uae-total">0</div>
+        <div class="c-curr">PKR</div>
+      </div>
+    </div>
+
+    <div class="country-card qa" id="card-qa" onclick="openCountryModal('qa')">
+      <div class="country-flag">🇶🇦</div>
+      <div class="country-info">
+        <div class="country-name">Qatar</div>
+        <div class="country-meta"><span id="qa-members">0</span> members · <span id="qa-entries">0</span> entries</div>
+        <div class="c-bar"><div class="c-bar-fill" id="bar-qa" style="background:#a855f7;width:0%"></div></div>
+      </div>
+      <div class="country-amount">
+        <div class="c-amt" id="qa-total">0</div>
+        <div class="c-curr">PKR</div>
+      </div>
+    </div>
+
+    <div class="section-title">RECENT ACTIVITY</div>
+    <div class="card" id="recent-list">
+      <div class="empty-state"><div class="empty-icon">📭</div><p>No activity yet</p></div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: ADD CONTRIBUTION ===== -->
+  <div class="screen" id="screen-add">
+    <div class="header">
+      <div class="header-row">
+        <h1>Add Contribution</h1>
+        <div class="header-badge" style="background:var(--green)">NEW</div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-group">
+        <label class="form-label">Country</label>
+        <select class="form-select" id="add-country">
+          <option value="sa">🇸🇦 Saudi Arabia</option>
+          <option value="uae">🇦🇪 Dubai (UAE)</option>
+          <option value="qa">🇶🇦 Qatar</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Member Name</label>
+        <input type="text" class="form-input" id="add-name" placeholder="Enter name or select existing" list="members-list" autocomplete="off">
+        <datalist id="members-list"></datalist>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount</label>
+        <div class="amount-row">
+          <input type="number" class="form-input" id="add-amount" placeholder="0" min="0">
+          <div class="curr-toggle">
+            <button class="curr-btn active" id="curr-pkr" onclick="setCurrency('PKR')">PKR</button>
+            <button class="curr-btn" id="curr-sar" onclick="setCurrency('SAR')">SAR</button>
+            <button class="curr-btn" id="curr-aed" onclick="setCurrency('AED')">AED</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" id="convert-info" style="display:none;">
+        <div class="card-sm" style="background:rgba(45,122,255,0.08); border-color:rgba(45,122,255,0.3);">
+          <div style="font-size:12px; color:var(--accent);">💱 Converted: <strong id="convert-val">—</strong> PKR</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note (Optional)</label>
+        <input type="text" class="form-input" id="add-note" placeholder="e.g., Monthly send, Eid contribution...">
+      </div>
+      <button class="btn-primary" onclick="saveContribution()">💾 Save Contribution</button>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN: MEMBERS ===== -->
+  <div class="screen" id="screen-members">
+    <div class="header">
+      <div class="header-row">
+        <h1>Members</h1>
+        <span id="member-count-badge" class="header-badge" style="background:var(--teal)">0</span>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="member-search" placeholder="Search members..." oninput="renderMembers()">
+    </div>
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-filter="all" onclick="setMemberFilter(this, 'all')">All</button>
+      <button class="filter-tab" data-filter="sa" onclick="setMemberFilter(this, 'sa')">🇸🇦 Saudi</button>
+      <button class="filter-tab" data-filter="uae" onclick="setMemberFilter(this, 'uae')">🇦🇪 Dubai</button>
+      <button class="filter-tab" data-filter="qa" onclick="setMemberFilter(this, 'qa')">🇶🇦 Qatar</button>
+      <button class="filter-tab" data-filter="contributed" onclick="setMemberFilter(this, 'contributed')">✅ Contributed</button>
+      <button class="filter-tab" data-filter="none" onclick="setMemberFilter(this, 'none')">⏳ Pending</button>
+    </div>
+    <div id="members-container"></div>
+  </div>
+
+  <!-- ===== SCREEN: EXPENSES ===== -->
+  <div class="screen" id="screen-expense">
+    <div class="header">
+      <div class="header-row">
+        <h1>Expenses</h1>
+        <div class="header-badge" style="background:var(--red)">OUT</div>
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-group">
+        <label class="form-label">Amount (PKR)</label>
+        <input type="number" class="form-input" id="exp-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Purpose / Category</label>
+        <input type="text" class="form-input" id="exp-purpose" placeholder="e.g., Groceries, Bills, Event..." list="expense-categories">
+        <datalist id="expense-categories">
+          <option value="Groceries">
+          <option value="Electricity Bill">
+          <option value="Gas Bill">
+          <option value="Event/Function">
+          <option value="Medical">
+          <option value="Rent">
+          <option value="Transport">
+          <option value="Food/Catering">
+          <option value="Miscellaneous">
+        </datalist>
+      </div>
+      <button class="btn-primary btn-danger" onclick="saveExpense()">📤 Record Expense</button>
+    </div>
+
+    <div class="section-title">EXPENSE HISTORY</div>
+    <div class="card" id="expense-list">
+      <div class="empty-state"><div class="empty-icon">📭</div><p>No expenses recorded</p></div>
+    </div>
+
+    <button class="export-btn" onclick="exportCSV()">
+      📄 Export Expense History (CSV)
+    </button>
+  </div>
+
+  <!-- ===== SCREEN: HISTORY ===== -->
+  <div class="screen" id="screen-history">
+    <div class="header">
+      <div class="header-row">
+        <h1>Contribution History</h1>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="hist-search" placeholder="Search by name or note..." oninput="renderHistory()">
+    </div>
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-hfilter="all" onclick="setHistFilter(this, 'all')">All</button>
+      <button class="filter-tab" data-hfilter="sa" onclick="setHistFilter(this, 'sa')">🇸🇦 Saudi</button>
+      <button class="filter-tab" data-hfilter="uae" onclick="setHistFilter(this, 'uae')">🇦🇪 Dubai</button>
+      <button class="filter-tab" data-hfilter="qa" onclick="setHistFilter(this, 'qa')">🇶🇦 Qatar</button>
+    </div>
+    <div class="card" id="history-list">
+      <div class="empty-state"><div class="empty-icon">📭</div><p>No contributions yet</p></div>
+    </div>
+    <button class="export-btn" onclick="exportContribCSV()">
+      📄 Export Contributions (CSV)
+    </button>
+  </div>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-screen="dashboard" onclick="switchScreen('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-screen="add" onclick="switchScreen('add')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <span>Add</span>
+    </button>
+    <button class="nav-btn" data-screen="members" onclick="switchScreen('members')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Members</span>
+    </button>
+    <button class="nav-btn" data-screen="expense" onclick="switchScreen('expense')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Expenses</span>
+    </button>
+    <button class="nav-btn" data-screen="history" onclick="switchScreen('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+    </button>
+  </nav>
+</div>
+
+<!-- COUNTRY MODAL -->
+<div class="modal-overlay" id="country-modal" onclick="closeModal('country-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-country-title">Country Details</div>
+    <div id="modal-country-content"></div>
+    <button class="btn-primary" style="margin-top:12px" onclick="closeModal('country-modal')">Close</button>
+  </div>
+</div>
+
+<!-- MEMBER DETAIL MODAL -->
+<div class="modal-overlay" id="member-modal" onclick="closeModal('member-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div id="modal-member-content"></div>
+    <button class="btn-primary" style="margin-top:12px" onclick="closeModal('member-modal')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DATA LAYER (localStorage)
+// ============================================================
+
+const KEYS = { members: 'fem_members', contributions: 'fem_contributions', expenses: 'fem_expenses' };
+const RATES = { PKR: 1, SAR: 74, AED: 60 };
+const FLAGS = { sa: '🇸🇦', uae: '🇦🇪', qa: '🇶🇦' };
+const COUNTRY_NAMES = { sa: 'Saudi Arabia', uae: 'Dubai (UAE)', qa: 'Qatar' };
+const AVATAR_COLORS = ['#2d7aff','#10b981','#f59e0b','#a855f7','#0dbfb0','#ef4444','#06b6d4','#ec4899'];
+
+let members = [], contributions = [], expenses = [];
+let currentCurrency = 'PKR';
+let memberFilter = 'all', histFilter = 'all';
+
+function load() {
+  try {
+    members = JSON.parse(localStorage.getItem(KEYS.members) || '[]');
+    contributions = JSON.parse(localStorage.getItem(KEYS.contributions) || '[]');
+    expenses = JSON.parse(localStorage.getItem(KEYS.expenses) || '[]');
+  } catch(e) {
+    members = []; contributions = []; expenses = [];
+  }
+}
+
+function save() {
+  localStorage.setItem(KEYS.members, JSON.stringify(members));
+  localStorage.setItem(KEYS.contributions, JSON.stringify(contributions));
+  localStorage.setItem(KEYS.expenses, JSON.stringify(expenses));
+}
+
+// Seed demo data on first load
+function seedDemo() {
+  if (members.length > 0) return;
+
+  const demo = [
+    { country: 'sa', name: 'Uncle Tariq', amount: 15000, curr: 'PKR', note: 'Monthly send' },
+    { country: 'sa', name: 'Cousin Hassan', amount: 200, curr: 'SAR', note: 'Eid contribution' },
+    { country: 'uae', name: 'Bhai Kamran', amount: 150, curr: 'AED', note: 'Wedding fund' },
+    { country: 'qa', name: 'Uncle Adil', amount: 25000, curr: 'PKR', note: 'Regular support' },
+    { country: 'uae', name: 'Zara Bibi', amount: 100, curr: 'AED', note: '' },
+  ];
+
+  demo.forEach(d => {
+    let m = members.find(x => x.name.toLowerCase() === d.name.toLowerCase() && x.country === d.country);
+    if (!m) {
+      m = { id: Date.now() + Math.random(), name: d.name, country: d.country };
+      members.push(m);
+    }
+    const amtPKR = Math.round(d.amount * RATES[d.curr]);
+    contributions.push({
+      id: Date.now() + Math.random(),
+      member_id: m.id,
+      country: d.country,
+      amount: amtPKR,
+      currency: d.curr,
+      original: d.amount,
+      note: d.note,
+      date: new Date(Date.now() - Math.random() * 7 * 86400000).toISOString()
+    });
+  });
+
+  expenses.push(
+    { id: Date.now()+1, amount: 8500, purpose: 'Groceries', date: new Date().toISOString() },
+    { id: Date.now()+2, amount: 3200, purpose: 'Electricity Bill', date: new Date(Date.now()-86400000).toISOString() }
+  );
+
+  save();
+}
+
+// ============================================================
+//  CALCULATIONS
+// ============================================================
+
+function calcTotalContributions() {
+  return contributions.reduce((s, c) => s + c.amount, 0);
+}
+
+function calcTotalExpenses() {
+  return expenses.reduce((s, e) => s + e.amount, 0);
+}
+
+function calcBalance() {
+  return calcTotalContributions() - calcTotalExpenses();
+}
+
+function calcByCountry(code) {
+  const contribs = contributions.filter(c => c.country === code);
+  const total = contribs.reduce((s, c) => s + c.amount, 0);
+  const mIds = [...new Set(contribs.map(c => c.member_id))];
+  return { total, memberCount: mIds.length, entryCount: contribs.length };
+}
+
+function getMemberTotal(memberId) {
+  return contributions.filter(c => c.member_id === memberId).reduce((s, c) => s + c.amount, 0);
+}
+
+function getMemberContribCount(memberId) {
+  return contributions.filter(c => c.member_id === memberId).length;
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+
+function fmt(n) {
+  return Number(n).toLocaleString('en-PK', { maximumFractionDigits: 0 });
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function avatarColor(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function avatarInitials(name) {
+  return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '') + ' show';
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ============================================================
+//  SCREEN NAVIGATION
+// ============================================================
+
+function switchScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelector(`[data-screen="${name}"]`).classList.add('active');
+
+  if (name === 'dashboard') updateDashboard();
+  if (name === 'members') { updateMembersList(); renderMembers(); }
+  if (name === 'expense') renderExpenses();
+  if (name === 'history') renderHistory();
+  if (name === 'add') updateNameDatalist();
+}
+
+// ============================================================
+//  DASHBOARD UPDATE
+// ============================================================
+
+function updateDashboard() {
+  const now = new Date();
+  document.getElementById('dash-date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const totalIn = calcTotalContributions();
+  const totalOut = calcTotalExpenses();
+  const balance = totalIn - totalOut;
+
+  document.getElementById('grand-total').textContent = 'PKR ' + fmt(totalIn);
+  document.getElementById('total-members').textContent = members.length;
+  document.getElementById('total-entries').textContent = contributions.length;
+  document.getElementById('balance-pill').textContent = (balance >= 0 ? '🟢' : '🔴') + ' Balance: PKR ' + fmt(balance);
+
+  document.getElementById('bal-in').textContent = fmt(totalIn);
+  document.getElementById('bal-out').textContent = fmt(totalOut);
+  document.getElementById('bal-rem').textContent = fmt(balance);
+
+  const countries = ['sa', 'uae', 'qa'];
+  countries.forEach(code => {
+    const d = calcByCountry(code);
+    document.getElementById(code + '-total').textContent = fmt(d.total);
+    document.getElementById(code + '-members').textContent = d.memberCount;
+    document.getElementById(code + '-entries').textContent = d.entryCount;
+    const pct = totalIn > 0 ? (d.total / totalIn * 100) : 0;
+    document.getElementById('bar-' + code).style.width = pct + '%';
+  });
+
+  // Recent activity (last 6)
+  const all = [
+    ...contributions.map(c => ({ ...c, type: 'in', label: members.find(m => m.id === c.member_id)?.name || 'Unknown' })),
+    ...expenses.map(e => ({ ...e, type: 'out', label: e.purpose }))
+  ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
+
+  const rl = document.getElementById('recent-list');
+  if (all.length === 0) {
+    rl.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No activity yet</p></div>';
+    return;
+  }
+  rl.innerHTML = all.map(item => {
+    const isIn = item.type === 'in';
+    const member = isIn ? members.find(m => m.id === item.member_id) : null;
+    const sub = isIn ? (FLAGS[item.country] + ' ' + COUNTRY_NAMES[item.country]) : '📤 Expense';
+    return `
+      <div class="history-item">
+        <div class="hist-icon ${isIn ? 'income' : 'expense'}">${isIn ? '📥' : '📤'}</div>
+        <div class="hist-info">
+          <div class="hist-title">${item.label}</div>
+          <div class="hist-sub">${sub} · ${fmtDate(item.date)}</div>
+        </div>
+        <div class="hist-amt ${isIn ? 'income' : 'expense'}">${isIn ? '+' : '-'}${fmt(item.amount)}</div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  ADD CONTRIBUTION
+// ============================================================
+
+function setCurrency(curr) {
+  currentCurrency = curr;
+  document.querySelectorAll('.curr-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('curr-' + curr.toLowerCase()).classList.add('active');
+  updateConvertInfo();
+}
+
+document.getElementById('add-amount').addEventListener('input', updateConvertInfo);
+
+function updateConvertInfo() {
+  const amt = parseFloat(document.getElementById('add-amount').value) || 0;
+  const info = document.getElementById('convert-info');
+  const val = document.getElementById('convert-val');
+  if (currentCurrency !== 'PKR' && amt > 0) {
+    info.style.display = 'block';
+    val.textContent = fmt(Math.round(amt * RATES[currentCurrency]));
+  } else {
+    info.style.display = 'none';
+  }
+}
+
+function updateNameDatalist() {
+  const dl = document.getElementById('members-list');
+  dl.innerHTML = members.map(m => `<option value="${m.name}">`).join('');
+}
+
+function saveContribution() {
+  const country = document.getElementById('add-country').value;
+  const name = document.getElementById('add-name').value.trim();
+  const amtRaw = parseFloat(document.getElementById('add-amount').value);
+  const note = document.getElementById('add-note').value.trim();
+
+  if (!name) { showToast('Please enter a member name', 'error'); return; }
+  if (!amtRaw || amtRaw <= 0) { showToast('Please enter a valid amount', 'error'); return; }
+
+  const amtPKR = Math.round(amtRaw * RATES[currentCurrency]);
+
+  let member = members.find(m => m.name.toLowerCase() === name.toLowerCase() && m.country === country);
+  if (!member) {
+    member = { id: Date.now() + Math.random(), name, country };
+    members.push(member);
+  }
+
+  contributions.push({
+    id: Date.now() + Math.random(),
+    member_id: member.id,
+    country,
+    amount: amtPKR,
+    currency: currentCurrency,
+    original: amtRaw,
+    note,
+    date: new Date().toISOString()
+  });
+
+  save();
+
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-amount').value = '';
+  document.getElementById('add-note').value = '';
+  document.getElementById('convert-info').style.display = 'none';
+
+  showToast('✅ Contribution saved! PKR ' + fmt(amtPKR));
+  updateDashboard();
+}
+
+// ============================================================
+//  MEMBERS SCREEN
+// ============================================================
+
+function updateMembersList() {
+  document.getElementById('member-count-badge').textContent = members.length;
+}
+
+function setMemberFilter(el, filter) {
+  document.querySelectorAll('.filter-tab[data-filter]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  memberFilter = filter;
+  renderMembers();
+}
+
+function renderMembers() {
+  const search = document.getElementById('member-search').value.toLowerCase();
+  let list = [...members];
+
+  if (memberFilter === 'sa' || memberFilter === 'uae' || memberFilter === 'qa') {
+    list = list.filter(m => m.country === memberFilter);
+  } else if (memberFilter === 'contributed') {
+    list = list.filter(m => getMemberTotal(m.id) > 0);
+  } else if (memberFilter === 'none') {
+    list = list.filter(m => getMemberTotal(m.id) === 0);
+  }
+
+  if (search) {
+    list = list.filter(m => m.name.toLowerCase().includes(search));
+  }
+
+  list.sort((a, b) => getMemberTotal(b.id) - getMemberTotal(a.id));
+
+  const container = document.getElementById('members-container');
+
+  if (list.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">👤</div><p>No members found</p></div>';
+    return;
+  }
+
+  container.innerHTML = list.map(m => {
+    const total = getMemberTotal(m.id);
+    const count = getMemberContribCount(m.id);
+    const hasContrib = total > 0;
+    const color = avatarColor(m.name);
+    return `
+      <div class="member-item ${hasContrib ? 'contributed' : 'no-contribution'}" onclick="openMemberDetail('${m.id}')">
+        <div class="member-avatar" style="background:${color}22; color:${color};">${avatarInitials(m.name)}</div>
+        <div class="member-info">
+          <div class="member-name">${m.name}</div>
+          <div class="member-meta">${FLAGS[m.country]} ${COUNTRY_NAMES[m.country]} · ${count} contribution${count !== 1 ? 's' : ''}</div>
+        </div>
+        <div class="member-amount">
+          <div class="m-amt" style="color:${hasContrib ? 'var(--green)' : 'var(--text3)'}">${fmt(total)}</div>
+          <div class="m-count">PKR</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openMemberDetail(id) {
+  const m = members.find(x => x.id == id);
+  if (!m) return;
+  const contribs = contributions.filter(c => c.member_id == id).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const total = contribs.reduce((s, c) => s + c.amount, 0);
+  const color = avatarColor(m.name);
+  const hasContrib = total > 0;
+
+  document.getElementById('modal-member-content').innerHTML = `
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+      <div class="member-avatar" style="background:${color}22; color:${color}; width:56px; height:56px; font-size:20px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-weight:700;">${avatarInitials(m.name)}</div>
+      <div>
+        <div style="font-size:20px; font-weight:800;">${m.name}</div>
+        <div style="font-size:13px; color:var(--text3);">${FLAGS[m.country]} ${COUNTRY_NAMES[m.country]}</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-bottom:16px;">
+      <div class="bal-card green" style="flex:1;">
+        <div class="bal-label">Total Contributed</div>
+        <div class="bal-val">${fmt(total)}</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:2px;">PKR</div>
+      </div>
+      <div class="bal-card teal" style="flex:1;">
+        <div class="bal-label">Entries</div>
+        <div class="bal-val">${contribs.length}</div>
+        <div style="font-size:10px; color:var(--text3); margin-top:2px;">contributions</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:11px; font-weight:700; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Transaction History</div>
+    ${contribs.length === 0 ? '<div class="empty-state"><div class="empty-icon">📭</div><p>No contributions yet</p></div>' :
+      contribs.map(c => `
+        <div class="history-item">
+          <div class="hist-icon income">📥</div>
+          <div class="hist-info">
+            <div class="hist-title">PKR ${fmt(c.amount)}</div>
+            <div class="hist-sub">${c.original} ${c.currency}${c.note ? ' · ' + c.note : ''}</div>
+            <div class="hist-sub">${fmtDate(c.date)}</div>
+          </div>
+        </div>`).join('')
+    }`;
+  openModal('member-modal');
+}
+
+// ============================================================
+//  EXPENSE FUNCTIONS
+// ============================================================
+
+function saveExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const purpose = document.getElementById('exp-purpose').value.trim();
+
+  if (!amount || amount <= 0) { showToast('Enter a valid amount', 'error'); return; }
+  if (!purpose) { showToast('Enter expense purpose', 'error'); return; }
+
+  const balance = calcBalance();
+  if (amount > balance) {
+    showToast('⚠️ Amount exceeds current balance!', 'error');
+    return;
+  }
+
+  expenses.push({ id: Date.now() + Math.random(), amount, purpose, date: new Date().toISOString() });
+  save();
+
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-purpose').value = '';
+
+  showToast('📤 Expense recorded: PKR ' + fmt(amount));
+  renderExpenses();
+  updateDashboard();
+}
+
+function renderExpenses() {
+  const el = document.getElementById('expense-list');
+  if (expenses.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No expenses recorded</p></div>';
+    return;
+  }
+  const sorted = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+  el.innerHTML = sorted.map(e => `
+    <div class="history-item">
+      <div class="hist-icon expense">📤</div>
+      <div class="hist-info">
+        <div class="hist-title">${e.purpose}</div>
+        <div class="hist-sub">${fmtDate(e.date)}</div>
+      </div>
+      <div class="hist-amt expense">-${fmt(e.amount)}</div>
+    </div>`).join('');
+}
+
+// ============================================================
+//  HISTORY SCREEN
+// ============================================================
+
+function setHistFilter(el, filter) {
+  document.querySelectorAll('.filter-tab[data-hfilter]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  histFilter = filter;
+  renderHistory();
+}
+
+function renderHistory() {
+  const search = document.getElementById('hist-search').value.toLowerCase();
+  let list = [...contributions];
+
+  if (histFilter !== 'all') list = list.filter(c => c.country === histFilter);
+  if (search) {
+    list = list.filter(c => {
+      const m = members.find(x => x.id === c.member_id);
+      return (m?.name.toLowerCase().includes(search)) || (c.note.toLowerCase().includes(search));
+    });
+  }
+  list.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const el = document.getElementById('history-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No contributions found</p></div>';
+    return;
+  }
+
+  el.innerHTML = list.map(c => {
+    const m = members.find(x => x.id === c.member_id);
+    return `
+      <div class="history-item">
+        <div class="hist-icon income">📥</div>
+        <div class="hist-info">
+          <div class="hist-title">${m?.name || 'Unknown'}</div>
+          <div class="hist-sub">${FLAGS[c.country]} ${COUNTRY_NAMES[c.country]}${c.note ? ' · ' + c.note : ''}</div>
+          <div class="hist-sub">${fmtDate(c.date)}</div>
+        </div>
+        <div>
+          <div class="hist-amt income">+${fmt(c.amount)}</div>
+          <div style="font-size:10px; color:var(--text3); text-align:right;">${c.original} ${c.currency}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  COUNTRY MODAL
+// ============================================================
+
+function openCountryModal(code) {
+  const data = calcByCountry(code);
+  const membersList = members.filter(m => m.country === code);
+  membersList.sort((a, b) => getMemberTotal(b.id) - getMemberTotal(a.id));
+
+  document.getElementById('modal-country-title').textContent = FLAGS[code] + ' ' + COUNTRY_NAMES[code];
+  document.getElementById('modal-country-content').innerHTML = `
+    <div style="display:flex; gap:10px; margin-bottom:14px;">
+      <div class="bal-card green" style="flex:1;"><div class="bal-label">Total</div><div class="bal-val">${fmt(data.total)}</div><div style="font-size:10px;color:var(--text3)">PKR</div></div>
+      <div class="bal-card teal" style="flex:1;"><div class="bal-label">Members</div><div class="bal-val">${data.memberCount}</div><div style="font-size:10px;color:var(--text3)">people</div></div>
+      <div class="bal-card" style="flex:1;background:var(--card2);"><div class="bal-label">Entries</div><div class="bal-val" style="color:var(--amber)">${data.entryCount}</div><div style="font-size:10px;color:var(--text3)">records</div></div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:11px; font-weight:700; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Top Members</div>
+    ${membersList.length === 0 ? '<div class="empty-state"><div class="empty-icon">👤</div><p>No members yet</p></div>' :
+      membersList.slice(0, 5).map(m => {
+        const total = getMemberTotal(m.id);
+        const color = avatarColor(m.name);
+        return `
+          <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);">
+            <div style="width:36px; height:36px; border-radius:10px; background:${color}22; color:${color}; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;">${avatarInitials(m.name)}</div>
+            <div style="flex:1;"><div style="font-size:14px; font-weight:600;">${m.name}</div><div style="font-size:11px; color:var(--text3);">${getMemberContribCount(m.id)} contributions</div></div>
+            <div style="font-size:15px; font-weight:700; color:var(--green);">${fmt(total)}</div>
+          </div>`;
+      }).join('')
+    }`;
+  openModal('country-modal');
+}
+
+// ============================================================
+//  EXPORT
+// ============================================================
+
+function exportCSV() {
+  if (expenses.length === 0) { showToast('No expenses to export', 'error'); return; }
+  let csv = 'Date,Purpose,Amount (PKR)\n';
+  expenses.sort((a,b) => new Date(a.date)-new Date(b.date)).forEach(e => {
+    csv += `"${fmtDate(e.date)}","${e.purpose}",${e.amount}\n`;
+  });
+  csv += `\nTotal,,${calcTotalExpenses()}\n`;
+  downloadCSV(csv, 'expenses.csv');
+  showToast('📄 Expense CSV exported!');
+}
+
+function exportContribCSV() {
+  if (contributions.length === 0) { showToast('No contributions to export', 'error'); return; }
+  let csv = 'Date,Member,Country,Amount (PKR),Original,Currency,Note\n';
+  contributions.sort((a,b) => new Date(a.date)-new Date(b.date)).forEach(c => {
+    const m = members.find(x => x.id === c.member_id);
+    csv += `"${fmtDate(c.date)}","${m?.name || ''}","${COUNTRY_NAMES[c.country]}",${c.amount},${c.original},"${c.currency}","${c.note}"\n`;
+  });
+  csv += `\nTotal,,,${calcTotalContributions()},,,\n`;
+  downloadCSV(csv, 'contributions.csv');
+  showToast('📄 Contributions CSV exported!');
+}
+
+function downloadCSV(content, filename) {
+  const blob = new Blob([content], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+
+load();
+seedDemo();
+updateDashboard();
+updateMembersList();
+
+</script>
+</body>
+</html>
